@@ -35,7 +35,7 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.85);
             padding: 8px 15px;
             border-radius: 6px;
             font-size: 13px;
@@ -48,7 +48,7 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            background: rgba(0, 136, 204, 0.85);
+            background: rgba(0, 136, 204, 0.9);
             color: #fff;
             border: none;
             padding: 6px 12px;
@@ -57,12 +57,6 @@
             font-weight: bold;
             cursor: pointer;
             z-index: 10;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .fullscreen-btn:active {
-            transform: scale(0.95);
         }
         .now-playing {
             background: #1a1c24;
@@ -125,8 +119,8 @@
 </head>
 <body>
 
-    <div class="player-wrapper" id="playerWrapper">
-        <button class="fullscreen-btn" id="fsBtn" onclick="toggleFullScreen()">⛶ ملء الشاشة</button>
+    <div class="player-wrapper">
+        <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ ملء الشاشة</button>
         <div id="status">اختر قناة من القائمة بالأسفل</div>
         <video id="video" controls playsinline webkit-playsinline></video>
     </div>
@@ -137,7 +131,7 @@
     </div>
 
     <div class="search-box">
-        <input type="text" id="searchInput" placeholder="🔍 ابحث بالعربي أو الإنجليزي (الجزيرة، سوريا، رياضة...)">
+        <input type="text" id="searchInput" placeholder="🔍 ابحث عن قناة (MBC، الجزيرة، سوريا، رياضة...)">
     </div>
 
     <div class="channels-list" id="channelsList"></div>
@@ -167,7 +161,6 @@
         var hls = null;
         var allChannels = [];
 
-        // دالة تكبير الشاشة الكاملة (تدعم أندرويد وآيفون وتيليجرام)
         function toggleFullScreen() {
             if (video.requestFullscreen) {
                 video.requestFullscreen();
@@ -175,13 +168,23 @@
                 video.webkitRequestFullscreen();
             } else if (video.webkitEnterFullscreen) {
                 video.webkitEnterFullscreen();
-            } else if (video.msRequestFullscreen) {
-                video.msRequestFullscreen();
             }
             if (screen.orientation && screen.orientation.lock) {
                 screen.orientation.lock('landscape').catch(function() {});
             }
         }
+
+        // قنوات مميزة مضافة يدوياً في البداية
+        const featuredChannels = [
+            { rawName: 'MBC 1', arName: '⭐ إم بي سي 1 (MBC 1)', url: 'https://' + 'shls-mbc1-prod-dub.shahid.net' + '/out/v1/0965e4d7deae49179172426cbfb3bc5e/index.m3u8' },
+            { rawName: 'MBC 2', arName: '⭐ إم بي سي 2 (MBC 2)', url: 'https://' + 'shls-mbc2-prod-dub.shahid.net' + '/out/v1/b4b3158f362247159942a2d4c05c4308/index.m3u8' },
+            { rawName: 'MBC 3', arName: '⭐ إم بي سي 3 (MBC 3)', url: 'https://' + 'shls-mbc3-prod-dub.shahid.net' + '/out/v1/d5bbe570e1514d3d9a142657d33d85e6/index.m3u8' },
+            { rawName: 'MBC 4', arName: '⭐ إم بي سي 4 (MBC 4)', url: 'https://' + 'shls-mbc4-prod-dub.shahid.net' + '/out/v1/c08681f81775496ab4afa2bac7ae7638/index.m3u8' },
+            { rawName: 'MBC Action', arName: '⭐ إم بي سي أكشن (MBC Action)', url: 'https://' + 'shls-mbcaction-prod-dub.shahid.net' + '/out/v1/68dd72a944a7411c930f5946950c1260/index.m3u8' },
+            { rawName: 'MBC Drama', arName: '⭐ إم بي سي دراما (MBC Drama)', url: 'https://' + 'shls-mbcdrama-prod-dub.shahid.net' + '/out/v1/2f6a203945d741c2b21c623d73073880/index.m3u8' },
+            { rawName: 'MBC Masr', arName: '⭐ إم بي سي مصر (MBC Masr)', url: 'https://' + 'shls-mbcmasr-prod-dub.shahid.net' + '/out/v1/d5036cabf11e45bf9d0db410ca135c18/index.m3u8' },
+            { rawName: 'MBC Iraq', arName: '⭐ إم بي سي العراق (MBC Iraq)', url: 'https://' + 'shls-mbciraq-prod-dub.shahid.net' + '/out/v1/c977b6f2338d41098406024604480899/index.m3u8' }
+        ];
 
         const dict = [
             [/Al Jazeera Documentary/gi, 'الجزيرة الوثائقية'],
@@ -204,73 +207,33 @@
             [/National Geographic Abu Dhabi/gi, 'ناشيونال جيوغرافيك أبوظبي'],
             [/Nat Geo/gi, 'ناشيونال جيوغرافيك'],
             [/Abu Dhabi Sports/gi, 'أبوظبي الرياضية'],
-            [/Abu Dhabi/gi, 'أبوظبي'],
             [/Dubai Sports/gi, 'دبي الرياضية'],
-            [/Dubai One/gi, 'دبي ون'],
-            [/Dubai/gi, 'دبي'],
             [/Sharjah Sports/gi, 'الشارقة الرياضية'],
-            [/Sharjah/gi, 'الشارقة'],
             [/Al Kass/gi, 'قناة الكأس'],
-            [/beIN Sports/gi, 'بي إن سبورت'],
-            [/SSC/gi, 'الرياضية السعودية SSC'],
             [/Saudi Quran/gi, 'السعودية قرآن'],
             [/Saudi Sunnah/gi, 'السنة النبوية'],
-            [/Al Ekhbariya/gi, 'الإخبارية السعودية'],
-            [/Rotana Cinema/gi, 'روتانا سينما'],
-            [/Rotana Drama/gi, 'روتانا دراما'],
-            [/Rotana Classic/gi, 'روتانا كلاسيك'],
-            [/Rotana Khalijia/gi, 'روتانا خليجية'],
-            [/Rotana Music/gi, 'روتانا موسيقى'],
             [/Rotana/gi, 'روتانا'],
-            [/MBC Masr 2/gi, 'إم بي سي مصر 2'],
-            [/MBC Masr/gi, 'إم بي سي مصر'],
-            [/MBC Iraq/gi, 'إم بي سي العراق'],
-            [/MBC Drama/gi, 'إم بي سي دراما'],
-            [/MBC Action/gi, 'إم بي سي أكشن'],
-            [/MBC Bollywood/gi, 'إم بي سي بوليوود'],
-            [/MBC Max/gi, 'إم بي سي ماكس'],
-            [/MBC/gi, 'إم بي سي'],
             [/Spacetoon/gi, 'سبيستون'],
-            [/Toyor Al Janah/gi, 'طيور الجنة'],
             [/Al Mayadeen/gi, 'الميادين'],
             [/Al Manar/gi, 'المنار'],
             [/Al Jadeed/gi, 'الجديد'],
-            [/France 24/gi, 'فرانس 24'],
-            [/DW Arabic/gi, 'DW عربية'],
-            [/RT Arabic/gi, 'روسيا اليوم'],
-            [/BBC Arabic/gi, 'بي بي سي عربي'],
-            [/TRT Arabi/gi, 'TRT عربي'],
-            [/Asharq News/gi, 'الشرق للأخبار'],
-            [/Sada El Balad/gi, 'صدى البلد'],
-            [/Al Kahera Wal Nas/gi, 'القاهرة والناس'],
-            [/Extra News/gi, 'إكسترا نيوز'],
-            [/ON Time Sports/gi, 'أون تايم سبورت'],
-            [/Nile Drama/gi, 'نايل دراما'],
-            [/Nile Sport/gi, 'نايل سبورت'],
-            [/Roya/gi, 'رؤيا'],
-            [/Al Mamlaka/gi, 'المملكة'],
-            [/Al Sumaria/gi, 'السومرية'],
-            [/Al Sharqiya/gi, 'الشرقية'],
-            [/Al Iraqiya/gi, 'العراقية'],
             [/Sports/gi, 'الرياضية'],
             [/Sport/gi, 'رياضة'],
             [/News/gi, 'الإخبارية'],
             [/Drama/gi, 'دراما'],
-            [/Kids/gi, 'أطفال'],
-            [/Quran/gi, 'قرآن'],
             [/\(1080p\)|\(720p\)|\(480p\)|\(360p\)|\[Not 24\/7\]|\[Geo-blocked\]/gi, '']
         ];
 
         function translateName(rawName) {
             let arName = rawName;
-            dict.forEach(pair => {
+            dict.forEach(function(pair) {
                 arName = arName.replace(pair[0], pair[1]);
             });
             return arName.trim();
         }
 
         function playStream(name, url) {
-            currentChannelEl.innerText = '📺 ' + name;
+            currentChannelEl.innerText = name;
             statusEl.style.display = 'block';
             statusEl.innerText = 'جاري الاتصال بـ ' + name + '...';
 
@@ -280,4 +243,16 @@
                 hls = new Hls({ enableWorker: true, lowLatencyMode: true });
                 hls.loadSource(url);
                 hls.attachMedia(video);
-        
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    statusEl.style.display = 'none';
+                    video.play().catch(function() {
+                        statusEl.innerText = 'اضغط على زر التشغيل في الفيديو';
+                    });
+                });
+                hls.on(Hls.Events.ERROR, function(e, data) {
+                    if (data.fatal) {
+                        statusEl.style.display = 'block';
+                        statusEl.innerText = '⚠️ القناة محمية أو محجوبة جغرافياً (جرب تغيير دولة الـ VPN)';
+                    }
+                });
+                
