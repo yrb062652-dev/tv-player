@@ -7,10 +7,11 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0f1015;color:#fff;font-family:Tahoma,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-.player{width:100%;background:#000;position:relative;aspect-ratio:16/9;max-height:42vh}
-video{width:100%;height:100%;background:#000}
+.player{width:100%;background:#000;position:relative;aspect-ratio:16/9;max-height:42vh;transition:all 0.2s}
+.player.full{position:fixed;top:0;left:0;width:100vw;height:100vh;max-height:100vh;z-index:9999}
+video{width:100%;height:100%;background:#000;object-fit:contain}
 #st{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);padding:8px 14px;border-radius:6px;font-size:13px;color:#00a8ff;text-align:center;pointer-events:none;z-index:5}
-.fs{position:absolute;top:10px;left:10px;background:#0088cc;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:bold;z-index:10}
+.fs{position:absolute;top:10px;left:10px;background:rgba(0,136,204,.9);color:#fff;border:none;padding:7px 13px;border-radius:6px;font-size:12px;font-weight:bold;z-index:10000;cursor:pointer}
 .bar{background:#1a1c24;padding:8px 15px;font-size:14px;font-weight:bold;color:#00a8ff;display:flex;justify-content:space-between}
 .sbox{padding:10px;background:#14161d}
 .sbox input{width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#1f222d;color:#fff;font-size:14px;outline:none}
@@ -21,13 +22,13 @@ video{width:100%;height:100%;background:#000}
 </style>
 </head>
 <body>
-<div class="player">
-<button class="fs" onclick="goFS()">⛶ ملء الشاشة</button>
+<div class="player" id="pBox">
+<button class="fs" id="fsBtn" onclick="goFS()">⛶ ملء الشاشة</button>
 <div id="st">اختر قناة من القائمة</div>
 <video id="v" controls playsinline webkit-playsinline></video>
 </div>
 <div class="bar"><span id="cur">لم يتم اختيار قناة</span><span id="cnt">جاري التحميل...</span></div>
-<div class="sbox"><input type="text" id="q" placeholder="🔍 ابحث عن قناة (MBC، الجزيرة، سوريا، رياضة...)"></div>
+<div class="sbox"><input type="text" id="q" placeholder="🔍 ابحث عن قناة (الجزيرة، سوريا، رياضة، روتانا...)"></div>
 <div class="list" id="lst"></div>
 <script>
 var H = 'https://';
@@ -42,23 +43,30 @@ addJS(H + 'telegram.org' + '/js/telegram-web-app.js', function() {
     Telegram.WebApp.expand();
   }
 });
-var v = document.getElementById('v'), st = document.getElementById('st'), cur = document.getElementById('cur'), lst = document.getElementById('lst'), q = document.getElementById('q'), cnt = document.getElementById('cnt'), hls = null, all = [];
+var v = document.getElementById('v'), pBox = document.getElementById('pBox'), fsBtn = document.getElementById('fsBtn'), st = document.getElementById('st'), cur = document.getElementById('cur'), lst = document.getElementById('lst'), q = document.getElementById('q'), cnt = document.getElementById('cnt'), hls = null, all = [], isFull = false;
+
 function goFS() {
-  if (v.requestFullscreen) v.requestFullscreen();
-  else if (v.webkitRequestFullscreen) v.webkitRequestFullscreen();
-  else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  isFull = !isFull;
+  if (isFull) {
+    pBox.classList.add('full');
+    fsBtn.innerText = '✖ تصغير';
+    if (v.requestFullscreen) v.requestFullscreen().catch(function(){});
+    else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  } else {
+    pBox.classList.remove('full');
+    fsBtn.innerText = '⛶ ملء الشاشة';
+    if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen().catch(function(){});
+  }
 }
-var sh = H + 'shls-';
-var shEnd = '-prod-dub.shahid.net' + '/out/v1/';
+
 var topCh = [
-  {ar:'⭐ إم بي سي 1', en:'MBC 1', u: sh + 'mbc1' + shEnd + '0965e4d7deae49179172426cbfb3bc5e/index.m3u8'},
-  {ar:'⭐ إم بي سي 2', en:'MBC 2', u: sh + 'mbc2' + shEnd + 'b4b3158f362247159942a2d4c05c4308/index.m3u8'},
-  {ar:'⭐ إم بي سي 3', en:'MBC 3', u: sh + 'mbc3' + shEnd + 'd5bbe570e1514d3d9a142657d33d85e6/index.m3u8'},
-  {ar:'⭐ إم بي سي 4', en:'MBC 4', u: sh + 'mbc4' + shEnd + 'c08681f81775496ab4afa2bac7ae7638/index.m3u8'},
-  {ar:'⭐ إم بي سي أكشن', en:'MBC Action', u: sh + 'mbcaction' + shEnd + '68dd72a944a7411c930f5946950c1260/index.m3u8'},
-  {ar:'⭐ إم بي سي دراما', en:'MBC Drama', u: sh + 'mbcdrama' + shEnd + '2f6a203945d741c2b21c623d73073880/index.m3u8'},
-  {ar:'⭐ إم بي سي مصر', en:'MBC Masr', u: sh + 'mbcmasr' + shEnd + 'd5036cabf11e45bf9d0db410ca135c18/index.m3u8'}
+  {ar:'🇸🇦 قناة السنة النبوية', en:'Saudi Sunnah', u: H + 'https://bozztv.com' + '/wmedia/viewmedia100/web_015/Stream/playlist.m3u8'},
+  {ar:'🇸🇾 تلفزيون سوريا', en:'Syria TV', u: H + 'https://kwikmotion.com' + '/syriatvlive/syriatv.smil/playlist_dvr.m3u8'},
+  {ar:'🎬 قناة لنا السورية', en:'Lana TV', u: H + 'svs.itworkscdn.net' + '/lanatvlive/lanatv.smil/playlist.m3u8'},
+  {ar:'🟣 قناة الجزيرة', en:'Al Jazeera', u: H + 'dash4.antik.sk' + '/live/test_aljazeera/playlist.m3u8'},
+  {ar:'🔵 قناة العربية', en:'Al Arabiya', u: H + 'live.alarabiya.net' + '/alarabiapublish/alarabiya.smil/alarabiapublish/alarabiya_1080p/chunks.m3u8'}
 ];
+
 var tr = [
   [/Al Jazeera/gi,'الجزيرة'], [/Al Arabiya/gi,'العربية'], [/Syria TV/gi,'تلفزيون سوريا'],
   [/Syria/gi,'سوريا'], [/Lana/gi,'لنا'], [/National Geographic/gi,'ناشيونال جيوغرافيك'],
@@ -78,7 +86,7 @@ function play(n, u) {
     hls = new Hls(); hls.loadSource(u); hls.attachMedia(v);
     hls.on(Hls.Events.MANIFEST_PARSED, function() { st.style.display = 'none'; v.play(); });
     hls.on(Hls.Events.ERROR, function(e, d) {
-      if (d.fatal) { st.style.display = 'block'; st.innerText = '⚠️ القناة متوقفة أو محجوبة جغرافياً'; }
+      if (d.fatal) { st.style.display = 'block'; st.innerText = '⚠️ القناة متوقفة من المصدر، اختر غيرها'; }
     });
   } else if (v.canPlayType('application/vnd.apple.mpegurl')) {
     v.src = u; v.onloadedmetadata = function() { st.style.display = 'none'; v.play(); };
