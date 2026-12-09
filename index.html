@@ -174,8 +174,7 @@
             }
         }
 
-        // قنوات مميزة مضافة يدوياً في البداية
-        const featuredChannels = [
+        var featuredChannels = [
             { rawName: 'MBC 1', arName: '⭐ إم بي سي 1 (MBC 1)', url: 'https://' + 'shls-mbc1-prod-dub.shahid.net' + '/out/v1/0965e4d7deae49179172426cbfb3bc5e/index.m3u8' },
             { rawName: 'MBC 2', arName: '⭐ إم بي سي 2 (MBC 2)', url: 'https://' + 'shls-mbc2-prod-dub.shahid.net' + '/out/v1/b4b3158f362247159942a2d4c05c4308/index.m3u8' },
             { rawName: 'MBC 3', arName: '⭐ إم بي سي 3 (MBC 3)', url: 'https://' + 'shls-mbc3-prod-dub.shahid.net' + '/out/v1/d5bbe570e1514d3d9a142657d33d85e6/index.m3u8' },
@@ -186,7 +185,7 @@
             { rawName: 'MBC Iraq', arName: '⭐ إم بي سي العراق (MBC Iraq)', url: 'https://' + 'shls-mbciraq-prod-dub.shahid.net' + '/out/v1/c977b6f2338d41098406024604480899/index.m3u8' }
         ];
 
-        const dict = [
+        var dict = [
             [/Al Jazeera Documentary/gi, 'الجزيرة الوثائقية'],
             [/Al Jazeera Mubasher/gi, 'الجزيرة مباشر'],
             [/Al Jazeera English/gi, 'الجزيرة الإنجليزية'],
@@ -225,10 +224,10 @@
         ];
 
         function translateName(rawName) {
-            let arName = rawName;
-            dict.forEach(function(pair) {
-                arName = arName.replace(pair[0], pair[1]);
-            });
+            var arName = rawName;
+            for (var j = 0; j < dict.length; j++) {
+                arName = arName.replace(dict[j][0], dict[j][1]);
+            }
             return arName.trim();
         }
 
@@ -252,7 +251,7 @@
                 hls.on(Hls.Events.ERROR, function(e, data) {
                     if (data.fatal) {
                         statusEl.style.display = 'block';
-                        statusEl.innerText = '⚠️ القناة محمية أو محجوبة جغرافياً (جرب تغيير دولة الـ VPN)';
+                        statusEl.innerText = '⚠️ القناة محمية أو محجوبة جغرافياً';
                     }
                 });
-                
+        
