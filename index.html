@@ -1,257 +1,86 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>التلفاز العربي المباشر</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: #0f1015;
-            color: #ffffff;
-            font-family: Tahoma, Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
-        .player-wrapper {
-            width: 100%;
-            background: #000;
-            position: relative;
-            aspect-ratio: 16 / 9;
-            max-height: 45vh;
-        }
-        video {
-            width: 100%;
-            height: 100%;
-            background: #000;
-            object-fit: contain;
-        }
-        #status {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.85);
-            padding: 8px 15px;
-            border-radius: 6px;
-            font-size: 13px;
-            color: #00a8ff;
-            text-align: center;
-            pointer-events: none;
-            z-index: 5;
-        }
-        .fullscreen-btn {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(0, 136, 204, 0.9);
-            color: #fff;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: bold;
-            cursor: pointer;
-            z-index: 10;
-        }
-        .now-playing {
-            background: #1a1c24;
-            padding: 8px 15px;
-            font-size: 14px;
-            font-weight: bold;
-            color: #00a8ff;
-            border-bottom: 1px solid #2a2d3a;
-            display: flex;
-            justify-content: space-between;
-        }
-        .search-box {
-            padding: 10px;
-            background: #14161d;
-            border-bottom: 1px solid #2a2d3a;
-        }
-        .search-box input {
-            width: 100%;
-            padding: 10px 12px;
-            border-radius: 8px;
-            border: 1px solid #333;
-            background: #1f222d;
-            color: #fff;
-            font-size: 14px;
-            outline: none;
-        }
-        .channels-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px;
-        }
-        .channel-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 15px;
-            margin-bottom: 6px;
-            background: #1a1c24;
-            border-radius: 8px;
-            cursor: pointer;
-            border: 1px solid transparent;
-        }
-        .channel-item:hover, .channel-item.active {
-            border-color: #00a8ff;
-            background: #222634;
-        }
-        .channel-name {
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .play-badge {
-            background: #0088cc;
-            color: white;
-            padding: 4px 10px;
-            border-radius: 5px;
-            font-size: 12px;
-            white-space: nowrap;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التلفاز العربي المباشر</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1015;color:#fff;font-family:Tahoma,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.player{width:100%;background:#000;position:relative;aspect-ratio:16/9;max-height:42vh}
+video{width:100%;height:100%;background:#000}
+#st{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);padding:8px 14px;border-radius:6px;font-size:13px;color:#00a8ff;text-align:center;pointer-events:none;z-index:5}
+.fs{position:absolute;top:10px;left:10px;background:#0088cc;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:bold;z-index:10}
+.bar{background:#1a1c24;padding:8px 15px;font-size:14px;font-weight:bold;color:#00a8ff;display:flex;justify-content:space-between}
+.sbox{padding:10px;background:#14161d}
+.sbox input{width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#1f222d;color:#fff;font-size:14px;outline:none}
+.list{flex:1;overflow-y:auto;padding:8px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;margin-bottom:6px;background:#1a1c24;border-radius:8px}
+.item.active{border:1px solid #00a8ff;background:#222634}
+.badge{background:#0088cc;color:#fff;padding:4px 10px;border-radius:5px;font-size:12px}
+</style>
 </head>
 <body>
-
-    <div class="player-wrapper">
-        <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ ملء الشاشة</button>
-        <div id="status">اختر قناة من القائمة بالأسفل</div>
-        <video id="video" controls playsinline webkit-playsinline></video>
-    </div>
-
-    <div class="now-playing">
-        <span id="currentChannel">لم يتم اختيار قناة</span>
-        <span id="countBadge">جاري التحميل...</span>
-    </div>
-
-    <div class="search-box">
-        <input type="text" id="searchInput" placeholder="🔍 ابحث عن قناة (MBC، الجزيرة، سوريا، رياضة...)">
-    </div>
-
-    <div class="channels-list" id="channelsList"></div>
-
-    <script>
-        function loadScript(src, cb) {
-            var s = document.createElement('script');
-            s.src = src;
-            s.onload = cb;
-            s.onerror = cb;
-            document.head.appendChild(s);
-        }
-
-        loadScript('https://' + 'telegram.org' + '/js/telegram-web-app.js', function() {
-            if (window.Telegram && window.Telegram.WebApp) {
-                window.Telegram.WebApp.ready();
-                window.Telegram.WebApp.expand();
-            }
-        });
-
-        var video = document.getElementById('video');
-        var statusEl = document.getElementById('status');
-        var currentChannelEl = document.getElementById('currentChannel');
-        var listEl = document.getElementById('channelsList');
-        var searchInput = document.getElementById('searchInput');
-        var countBadge = document.getElementById('countBadge');
-        var hls = null;
-        var allChannels = [];
-
-        function toggleFullScreen() {
-            if (video.requestFullscreen) {
-                video.requestFullscreen();
-            } else if (video.webkitRequestFullscreen) {
-                video.webkitRequestFullscreen();
-            } else if (video.webkitEnterFullscreen) {
-                video.webkitEnterFullscreen();
-            }
-            if (screen.orientation && screen.orientation.lock) {
-                screen.orientation.lock('landscape').catch(function() {});
-            }
-        }
-
-        var featuredChannels = [
-            { rawName: 'MBC 1', arName: '⭐ إم بي سي 1 (MBC 1)', url: 'https://' + 'shls-mbc1-prod-dub.shahid.net' + '/out/v1/0965e4d7deae49179172426cbfb3bc5e/index.m3u8' },
-            { rawName: 'MBC 2', arName: '⭐ إم بي سي 2 (MBC 2)', url: 'https://' + 'shls-mbc2-prod-dub.shahid.net' + '/out/v1/b4b3158f362247159942a2d4c05c4308/index.m3u8' },
-            { rawName: 'MBC 3', arName: '⭐ إم بي سي 3 (MBC 3)', url: 'https://' + 'shls-mbc3-prod-dub.shahid.net' + '/out/v1/d5bbe570e1514d3d9a142657d33d85e6/index.m3u8' },
-            { rawName: 'MBC 4', arName: '⭐ إم بي سي 4 (MBC 4)', url: 'https://' + 'shls-mbc4-prod-dub.shahid.net' + '/out/v1/c08681f81775496ab4afa2bac7ae7638/index.m3u8' },
-            { rawName: 'MBC Action', arName: '⭐ إم بي سي أكشن (MBC Action)', url: 'https://' + 'shls-mbcaction-prod-dub.shahid.net' + '/out/v1/68dd72a944a7411c930f5946950c1260/index.m3u8' },
-            { rawName: 'MBC Drama', arName: '⭐ إم بي سي دراما (MBC Drama)', url: 'https://' + 'shls-mbcdrama-prod-dub.shahid.net' + '/out/v1/2f6a203945d741c2b21c623d73073880/index.m3u8' },
-            { rawName: 'MBC Masr', arName: '⭐ إم بي سي مصر (MBC Masr)', url: 'https://' + 'shls-mbcmasr-prod-dub.shahid.net' + '/out/v1/d5036cabf11e45bf9d0db410ca135c18/index.m3u8' },
-            { rawName: 'MBC Iraq', arName: '⭐ إم بي سي العراق (MBC Iraq)', url: 'https://' + 'shls-mbciraq-prod-dub.shahid.net' + '/out/v1/c977b6f2338d41098406024604480899/index.m3u8' }
-        ];
-
-        var dict = [
-            [/Al Jazeera Documentary/gi, 'الجزيرة الوثائقية'],
-            [/Al Jazeera Mubasher/gi, 'الجزيرة مباشر'],
-            [/Al Jazeera English/gi, 'الجزيرة الإنجليزية'],
-            [/Al Jazeera/gi, 'قناة الجزيرة'],
-            [/Al Arabiya Business/gi, 'العربية بيزنس'],
-            [/Al Arabiya Al Hadath/gi, 'العربية الحدث'],
-            [/Al Hadath/gi, 'الحدث'],
-            [/Al Arabiya/gi, 'قناة العربية'],
-            [/Sky News Arabia/gi, 'سكاي نيوز عربية'],
-            [/Al Araby TV 2/gi, 'التلفزيون العربي 2'],
-            [/Al Araby TV/gi, 'التلفزيون العربي'],
-            [/Syria TV/gi, 'تلفزيون سوريا'],
-            [/Syria Drama/gi, 'سوريا دراما'],
-            [/Al Ekhbariya Syria/gi, 'الإخبارية السورية'],
-            [/Lana TV/gi, 'قناة لنا'],
-            [/Nour Al Sham/gi, 'نور الشام'],
-            [/Sama TV/gi, 'قناة سما'],
-            [/National Geographic Abu Dhabi/gi, 'ناشيونال جيوغرافيك أبوظبي'],
-            [/Nat Geo/gi, 'ناشيونال جيوغرافيك'],
-            [/Abu Dhabi Sports/gi, 'أبوظبي الرياضية'],
-            [/Dubai Sports/gi, 'دبي الرياضية'],
-            [/Sharjah Sports/gi, 'الشارقة الرياضية'],
-            [/Al Kass/gi, 'قناة الكأس'],
-            [/Saudi Quran/gi, 'السعودية قرآن'],
-            [/Saudi Sunnah/gi, 'السنة النبوية'],
-            [/Rotana/gi, 'روتانا'],
-            [/Spacetoon/gi, 'سبيستون'],
-            [/Al Mayadeen/gi, 'الميادين'],
-            [/Al Manar/gi, 'المنار'],
-            [/Al Jadeed/gi, 'الجديد'],
-            [/Sports/gi, 'الرياضية'],
-            [/Sport/gi, 'رياضة'],
-            [/News/gi, 'الإخبارية'],
-            [/Drama/gi, 'دراما'],
-            [/\(1080p\)|\(720p\)|\(480p\)|\(360p\)|\[Not 24\/7\]|\[Geo-blocked\]/gi, '']
-        ];
-
-        function translateName(rawName) {
-            var arName = rawName;
-            for (var j = 0; j < dict.length; j++) {
-                arName = arName.replace(dict[j][0], dict[j][1]);
-            }
-            return arName.trim();
-        }
-
-        function playStream(name, url) {
-            currentChannelEl.innerText = name;
-            statusEl.style.display = 'block';
-            statusEl.innerText = 'جاري الاتصال بـ ' + name + '...';
-
-            if (hls) { hls.destroy(); }
-
-            if (window.Hls && Hls.isSupported()) {
-                hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-                hls.loadSource(url);
-                hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, function() {
-                    statusEl.style.display = 'none';
-                    video.play().catch(function() {
-                        statusEl.innerText = 'اضغط على زر التشغيل في الفيديو';
-                    });
-                });
-                hls.on(Hls.Events.ERROR, function(e, data) {
-                    if (data.fatal) {
-                        statusEl.style.display = 'block';
-                        statusEl.innerText = '⚠️ القناة محمية أو محجوبة جغرافياً';
-                    }
-                });
-        
+<div class="player">
+<button class="fs" onclick="goFS()">⛶ ملء الشاشة</button>
+<div id="st">اختر قناة من القائمة</div>
+<video id="v" controls playsinline webkit-playsinline></video>
+</div>
+<div class="bar"><span id="cur">لم يتم اختيار قناة</span><span id="cnt">جاري التحميل...</span></div>
+<div class="sbox"><input type="text" id="q" placeholder="🔍 ابحث عن قناة (MBC، الجزيرة، سوريا، رياضة...)"></div>
+<div class="list" id="lst"></div>
+<script>
+function addJS(u,cb){var s=document.createElement('script');s.src=u;s.onload=cb;s.onerror=cb;document.head.appendChild(s);}
+addJS('https://telegram.org{if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}});
+var v=document.getElementById('v'),st=document.getElementById('st'),cur=document.getElementById('cur'),lst=document.getElementById('lst'),q=document.getElementById('q'),cnt=document.getElementById('cnt'),hls=null,all=[];
+function goFS(){if(v.requestFullscreen)v.requestFullscreen();else if(v.webkitRequestFullscreen)v.webkitRequestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();}
+var topCh=[
+{ar:'⭐ إم بي سي 1',en:'MBC 1',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي 2',en:'MBC 2',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي 3',en:'MBC 3',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي 4',en:'MBC 4',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي أكشن',en:'MBC Action',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي دراما',en:'MBC Drama',u:'https://shahid.net'},
+{ar:'⭐ إم بي سي مصر',en:'MBC Masr',u:'https://shahid.net'}
+];
+var tr=[[/Al Jazeera/gi,'الجزيرة'],[/Al Arabiya/gi,'العربية'],[/Syria TV/gi,'تلفزيون سوريا'],[/Syria/gi,'سوريا'],[/Lana/gi,'لنا'],[/National Geographic/gi,'ناشيونال جيوغرافيك'],[/Abu Dhabi/gi,'أبوظبي'],[/Dubai/gi,'دبي'],[/Sports/gi,'الرياضية'],[/Sport/gi,'رياضة'],[/Rotana/gi,'روتانا'],[/Spacetoon/gi,'سبيستون'],[/News/gi,'الإخبارية'],[/Drama/gi,'دراما'],[/Quran/gi,'قرآن'],[/Sunnah/gi,'السنة'],[/\(.*?\)|\[.*?\]/g,'']];
+function toAr(s){for(var i=0;i<tr.length;i++)s=s.replace(tr[i][0],tr[i][1]);return s.trim();}
+function play(n,u){
+cur.innerText=n;st.style.display='block';st.innerText='جاري الاتصال...';
+if(hls)hls.destroy();
+if(window.Hls&&Hls.isSupported()){
+hls=new Hls();hls.loadSource(u);hls.attachMedia(v);
+hls.on(Hls.Events.MANIFEST_PARSED,function(){st.style.display='none';v.play();});
+hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal){st.style.display='block';st.innerText='⚠️ القناة متوقفة أو محجوبة جغرافياً';}});
+}else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=u;v.onloadedmetadata=function(){st.style.display='none';v.play();};}
+}
+function show(arr){
+lst.innerHTML='';cnt.innerText=arr.length+' قناة';
+for(var i=0;i<arr.length;i++){
+(function(c){
+var d=document.createElement('div');d.className='item';
+d.innerHTML='<span>'+c.ar+'</span><span class="badge">تشغيل ▶</span>';
+d.onclick=function(){var x=document.querySelectorAll('.item');for(var k=0;k<x.length;k++)x[k].classList.remove('active');d.classList.add('active');play(c.ar,c.u);};
+lst.appendChild(d);
+})(arr[i]);
+}
+}
+q.oninput=function(){var v=this.value.toLowerCase();show(all.filter(function(c){return c.ar.toLowerCase().indexOf(v)>-1||c.en.toLowerCase().indexOf(v)>-1;}));};
+function init(){
+all=topCh.slice();show(all);
+fetch('https://github.io').then(function(r){return r.text();}).then(function(t){
+var l=t.split('\n'),p=[];
+for(var i=0;i<l.length;i++){
+if(l[i].indexOf('#EXTINF:')===0){
+var n=l[i].substring(l[i].indexOf(',')+1).trim(),u=(l[i+1]||'').trim();
+if(u.indexOf('https://')===0)p.push({en:n,ar:toAr(n),u:u});
+}
+}
+p.sort(function(a,b){return(/[\u0600-\u06FF]/.test(b.ar)?1:0)-(/[\u0600-\u06FF]/.test(a.ar)?1:0);});
+all=topCh.concat(p);show(all);
+});
+}
+addJS('https://jsdelivr.net);
+</script>
+</body>
+</html>
