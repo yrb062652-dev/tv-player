@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مشغل البث التلفزيوني</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <title>مشغل التلفاز الذكي</title>
+    <script src="https://telegram.org"></script>
+    <script src="https://jsdelivr.net"></script>
     <style>
         body {
             margin: 0;
             padding: 0;
-            background-color: #0f1015;
+            background-color: #121212;
             color: #ffffff;
             font-family: Tahoma, sans-serif;
             display: flex;
@@ -19,15 +19,15 @@
             overflow: hidden;
         }
         .header {
-            padding: 10px 15px;
-            background: #1a1c23;
+            background-color: #1f1f1f;
+            padding: 10px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #2a2d3d;
+            border-bottom: 1px solid #333;
         }
         .channel-title {
-            font-size: 16px;
+            font-size: 18px;
             font-weight: bold;
             color: #0088cc;
         }
@@ -36,49 +36,52 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background: #000;
+            background-color: #000;
             position: relative;
         }
         video {
             width: 100%;
             height: 100%;
             max-height: 100vh;
-            object-fit: contain;
+            outline: none;
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <span class="channel-title" id="channelName">جاري التحميل...</span>
+        <div class="channel-title" id="channelName">جاري تحميل القناة...</div>
     </div>
     <div class="player-container">
         <video id="video" controls autoplay playsinline></video>
     </div>
     <script>
         let tg = window.Telegram.WebApp;
+        tg.ready();
         tg.expand();
         
         const urlParams = new URLSearchParams(window.location.search);
-        let videoUrl = urlParams.get('url');
-        let channelName = urlParams.get('name') || 'قناة بث مباشر';
+        let streamUrl = urlParams.get('url') || urlParams.get('stream');
+        let name = urlParams.get('name') || 'بث مباشر';
         
-        document.getElementById('channelName').innerText = channelName;
-        
+        document.getElementById('channelName').innerText = name;
         var video = document.getElementById('video');
-        if (videoUrl) {
+        
+        if (streamUrl) {
             if (Hls.isSupported()) {
                 var hls = new Hls();
-                hls.loadSource(videoUrl);
+                hls.loadSource(streamUrl);
                 hls.attachMedia(video);
                 hls.on(Hls.Events.MANIFEST_PARSED, function() {
-                    video.play();
+                    video.play().catch(function(e) { console.log(e); });
                 });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = videoUrl;
+                video.src = streamUrl;
                 video.addEventListener('loadedmetadata', function() {
-                    video.play();
+                    video.play().catch(function(e) { console.log(e); });
                 });
             }
+        } else {
+            document.getElementById('channelName').innerText = 'عذراً، رابط البث غير متوفر';
         }
     </script>
 </body>
