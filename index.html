@@ -28,19 +28,41 @@
             width: 100%;
             height: 100%;
             background: #000;
+            object-fit: contain;
         }
         #status {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.75);
+            background: rgba(0,0,0,0.8);
             padding: 8px 15px;
             border-radius: 6px;
             font-size: 13px;
             color: #00a8ff;
             text-align: center;
             pointer-events: none;
+            z-index: 5;
+        }
+        .fullscreen-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 136, 204, 0.85);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .fullscreen-btn:active {
+            transform: scale(0.95);
         }
         .now-playing {
             background: #1a1c24;
@@ -97,23 +119,25 @@
             padding: 4px 10px;
             border-radius: 5px;
             font-size: 12px;
+            white-space: nowrap;
         }
     </style>
 </head>
 <body>
 
-    <div class="player-wrapper">
+    <div class="player-wrapper" id="playerWrapper">
+        <button class="fullscreen-btn" id="fsBtn" onclick="toggleFullScreen()">⛶ ملء الشاشة</button>
         <div id="status">اختر قناة من القائمة بالأسفل</div>
-        <video id="video" controls playsinline></video>
+        <video id="video" controls playsinline webkit-playsinline></video>
     </div>
 
     <div class="now-playing">
         <span id="currentChannel">لم يتم اختيار قناة</span>
-        <span id="countBadge">جاري جلب القنوات...</span>
+        <span id="countBadge">جاري التحميل...</span>
     </div>
 
     <div class="search-box">
-        <input type="text" id="searchInput" placeholder="🔍 ابحث عن قناة (الجزيرة، سوريا، رياضة، MBC...)">
+        <input type="text" id="searchInput" placeholder="🔍 ابحث بالعربي أو الإنجليزي (الجزيرة، سوريا، رياضة...)">
     </div>
 
     <div class="channels-list" id="channelsList"></div>
@@ -143,6 +167,108 @@
         var hls = null;
         var allChannels = [];
 
+        // دالة تكبير الشاشة الكاملة (تدعم أندرويد وآيفون وتيليجرام)
+        function toggleFullScreen() {
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            } else if (video.webkitRequestFullscreen) {
+                video.webkitRequestFullscreen();
+            } else if (video.webkitEnterFullscreen) {
+                video.webkitEnterFullscreen();
+            } else if (video.msRequestFullscreen) {
+                video.msRequestFullscreen();
+            }
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(function() {});
+            }
+        }
+
+        const dict = [
+            [/Al Jazeera Documentary/gi, 'الجزيرة الوثائقية'],
+            [/Al Jazeera Mubasher/gi, 'الجزيرة مباشر'],
+            [/Al Jazeera English/gi, 'الجزيرة الإنجليزية'],
+            [/Al Jazeera/gi, 'قناة الجزيرة'],
+            [/Al Arabiya Business/gi, 'العربية بيزنس'],
+            [/Al Arabiya Al Hadath/gi, 'العربية الحدث'],
+            [/Al Hadath/gi, 'الحدث'],
+            [/Al Arabiya/gi, 'قناة العربية'],
+            [/Sky News Arabia/gi, 'سكاي نيوز عربية'],
+            [/Al Araby TV 2/gi, 'التلفزيون العربي 2'],
+            [/Al Araby TV/gi, 'التلفزيون العربي'],
+            [/Syria TV/gi, 'تلفزيون سوريا'],
+            [/Syria Drama/gi, 'سوريا دراما'],
+            [/Al Ekhbariya Syria/gi, 'الإخبارية السورية'],
+            [/Lana TV/gi, 'قناة لنا'],
+            [/Nour Al Sham/gi, 'نور الشام'],
+            [/Sama TV/gi, 'قناة سما'],
+            [/National Geographic Abu Dhabi/gi, 'ناشيونال جيوغرافيك أبوظبي'],
+            [/Nat Geo/gi, 'ناشيونال جيوغرافيك'],
+            [/Abu Dhabi Sports/gi, 'أبوظبي الرياضية'],
+            [/Abu Dhabi/gi, 'أبوظبي'],
+            [/Dubai Sports/gi, 'دبي الرياضية'],
+            [/Dubai One/gi, 'دبي ون'],
+            [/Dubai/gi, 'دبي'],
+            [/Sharjah Sports/gi, 'الشارقة الرياضية'],
+            [/Sharjah/gi, 'الشارقة'],
+            [/Al Kass/gi, 'قناة الكأس'],
+            [/beIN Sports/gi, 'بي إن سبورت'],
+            [/SSC/gi, 'الرياضية السعودية SSC'],
+            [/Saudi Quran/gi, 'السعودية قرآن'],
+            [/Saudi Sunnah/gi, 'السنة النبوية'],
+            [/Al Ekhbariya/gi, 'الإخبارية السعودية'],
+            [/Rotana Cinema/gi, 'روتانا سينما'],
+            [/Rotana Drama/gi, 'روتانا دراما'],
+            [/Rotana Classic/gi, 'روتانا كلاسيك'],
+            [/Rotana Khalijia/gi, 'روتانا خليجية'],
+            [/Rotana Music/gi, 'روتانا موسيقى'],
+            [/Rotana/gi, 'روتانا'],
+            [/MBC Masr 2/gi, 'إم بي سي مصر 2'],
+            [/MBC Masr/gi, 'إم بي سي مصر'],
+            [/MBC Iraq/gi, 'إم بي سي العراق'],
+            [/MBC Drama/gi, 'إم بي سي دراما'],
+            [/MBC Action/gi, 'إم بي سي أكشن'],
+            [/MBC Bollywood/gi, 'إم بي سي بوليوود'],
+            [/MBC Max/gi, 'إم بي سي ماكس'],
+            [/MBC/gi, 'إم بي سي'],
+            [/Spacetoon/gi, 'سبيستون'],
+            [/Toyor Al Janah/gi, 'طيور الجنة'],
+            [/Al Mayadeen/gi, 'الميادين'],
+            [/Al Manar/gi, 'المنار'],
+            [/Al Jadeed/gi, 'الجديد'],
+            [/France 24/gi, 'فرانس 24'],
+            [/DW Arabic/gi, 'DW عربية'],
+            [/RT Arabic/gi, 'روسيا اليوم'],
+            [/BBC Arabic/gi, 'بي بي سي عربي'],
+            [/TRT Arabi/gi, 'TRT عربي'],
+            [/Asharq News/gi, 'الشرق للأخبار'],
+            [/Sada El Balad/gi, 'صدى البلد'],
+            [/Al Kahera Wal Nas/gi, 'القاهرة والناس'],
+            [/Extra News/gi, 'إكسترا نيوز'],
+            [/ON Time Sports/gi, 'أون تايم سبورت'],
+            [/Nile Drama/gi, 'نايل دراما'],
+            [/Nile Sport/gi, 'نايل سبورت'],
+            [/Roya/gi, 'رؤيا'],
+            [/Al Mamlaka/gi, 'المملكة'],
+            [/Al Sumaria/gi, 'السومرية'],
+            [/Al Sharqiya/gi, 'الشرقية'],
+            [/Al Iraqiya/gi, 'العراقية'],
+            [/Sports/gi, 'الرياضية'],
+            [/Sport/gi, 'رياضة'],
+            [/News/gi, 'الإخبارية'],
+            [/Drama/gi, 'دراما'],
+            [/Kids/gi, 'أطفال'],
+            [/Quran/gi, 'قرآن'],
+            [/\(1080p\)|\(720p\)|\(480p\)|\(360p\)|\[Not 24\/7\]|\[Geo-blocked\]/gi, '']
+        ];
+
+        function translateName(rawName) {
+            let arName = rawName;
+            dict.forEach(pair => {
+                arName = arName.replace(pair[0], pair[1]);
+            });
+            return arName.trim();
+        }
+
         function playStream(name, url) {
             currentChannelEl.innerText = '📺 ' + name;
             statusEl.style.display = 'block';
@@ -151,80 +277,7 @@
             if (hls) { hls.destroy(); }
 
             if (window.Hls && Hls.isSupported()) {
-                hls = new Hls();
+                hls = new Hls({ enableWorker: true, lowLatencyMode: true });
                 hls.loadSource(url);
                 hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, function() {
-                    statusEl.style.display = 'none';
-                    video.play().catch(function() {
-                        statusEl.innerText = 'اضغط على زر التشغيل في الفيديو';
-                    });
-                });
-                hls.on(Hls.Events.ERROR, function(e, data) {
-                    if (data.fatal) {
-                        statusEl.style.display = 'block';
-                        statusEl.innerText = '⚠️ البث متوقف حالياً من المصدر، جرب قناة أخرى';
-                    }
-                });
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = url;
-                video.onloadedmetadata = function() {
-                    statusEl.style.display = 'none';
-                    video.play();
-                };
-            }
-        }
-
-        function renderChannels(channels) {
-            listEl.innerHTML = '';
-            countBadge.innerText = channels.length + ' قناة';
-            channels.forEach(function(ch) {
-                var div = document.createElement('div');
-                div.className = 'channel-item';
-                div.innerHTML = '<span class="channel-name">' + ch.name + '</span><span class="play-badge">تشغيل ▶</span>';
-                div.onclick = function() {
-                    document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
-                    div.classList.add('active');
-                    playStream(ch.name, ch.url);
-                };
-                listEl.appendChild(div);
-            });
-        }
-
-        searchInput.addEventListener('input', function() {
-            var q = this.value.trim().toLowerCase();
-            var filtered = allChannels.filter(function(ch) {
-                return ch.name.toLowerCase().includes(q);
-            });
-            renderChannels(filtered);
-        });
-
-        function fetchPlaylist() {
-            var m3uUrl = 'https://' + 'iptv-org.github.io' + '/iptv/languages/ara.m3u';
-            fetch(m3uUrl)
-                .then(res => res.text())
-                .then(text => {
-                    var lines = text.split('\n');
-                    var parsed = [];
-                    for (var i = 0; i < lines.length; i++) {
-                        if (lines[i].startsWith('#EXTINF:')) {
-                            var name = lines[i].split(',')[1] || 'قناة غير معروفة';
-                            var url = (lines[i + 1] || '').trim();
-                            if (url.startsWith('http')) {
-                                parsed.push({ name: name.trim(), url: url });
-                            }
-                        }
-                    }
-                    allChannels = parsed;
-                    renderChannels(allChannels);
-                })
-                .catch(err => {
-                    countBadge.innerText = 'فشل التحميل';
-                    statusEl.innerText = 'تعذر جلب قائمة القنوات، تأكد من الاتصال بالإنترنت';
-                });
-        }
-
-        loadScript('https://' + 'cdn.jsdelivr.net' + '/npm/hls.js@1.5.15/dist/hls.min.js', fetchPlaylist);
-    </script>
-</body>
-</html>
+        
